@@ -5,17 +5,22 @@ using ClaimsWorkbench.Api.IServices;
 
 namespace ClaimsWorkbench.Api.Services;
 
-public class ClaimService(IClaimRepositoryService claimRepository) : IClaimService
+public class ClaimService : IClaimService
 {
-    public Task<List<Claim>> GetClaimsByAdjusterId(string adjusterId, CancellationToken cancellationToken = default)
-        => claimRepository.GetClaimsByAdjusterId(adjusterId, cancellationToken);
+    private readonly IClaimRepositoryService _claimRepository;
+    public ClaimService(IClaimRepositoryService claimRepository){
+        this._claimRepository = claimRepository;
+    }
+    public async Task<List<Claim>> GetClaimsByAdjusterId(string adjusterId, CancellationToken cancellationToken = default)
+        =>  await _claimRepository.GetClaimsByAdjusterId(adjusterId, cancellationToken);
 
-    public Task<Claim?> GetClaimById(string claimId, CancellationToken cancellationToken = default)
-        => claimRepository.GetClaimById(claimId, cancellationToken);
+    public async Task<Claim?> GetClaimById(string claimId, CancellationToken cancellationToken = default){
+        return await _claimRepository.GetClaimById(claimId, cancellationToken);
+    }
 
     public async Task<Claim?> UpdateClaimAsync(string claimId, ClaimsInput claim, CancellationToken cancellationToken = default)
     {
-        var existing = await claimRepository.GetClaimById(claimId, cancellationToken);
+        var existing = await _claimRepository.GetClaimById(claimId, cancellationToken);
         if (existing is null)
         {
             return null;
@@ -30,6 +35,6 @@ public class ClaimService(IClaimRepositoryService claimRepository) : IClaimServi
         if (claim.RepairerId is not null) existing.RepairerId = claim.RepairerId;
         existing.UpdatedAt = DateTime.UtcNow;
 
-        return await claimRepository.UpdateClaimAsync(existing, cancellationToken);
+        return await _claimRepository.UpdateClaimAsync(existing, cancellationToken);
     }
 }

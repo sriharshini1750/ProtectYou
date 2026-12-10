@@ -1,0 +1,51 @@
+<section class="claims">
+  <h1>My Claims</h1>
+  <p class="subtitle">Adjuster {{ auth.adjusterId() }}</p>
+
+  @if (loading()) {
+    <p>Loading claims...</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (claims().length === 0) {
+    <p>No claims assigned.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Claim #</th>
+          <th>Claimant</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Priority</th>
+          <th>Policy #</th>
+          <th>Incident Date</th>
+          <th class="num">Estimated Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (claim of claims(); track claim.id) {
+          <tr tabindex="0" (click)="open(claim)" (keydown.enter)="open(claim)">
+            <td>{{ claim.claimNumber }}</td>
+            <td>{{ claim.claimantName }}</td>
+            <td>{{ claim.type }}</td>
+            <td>{{ claim.status }}</td>
+            <td>
+              <span class="badge" [class]="'badge ' + claim.priority.toLowerCase()">{{
+                claim.priority
+              }}</span>
+            </td>
+            <td>{{ claim.policyNumber ?? '-' }}</td>
+            <td>{{ claim.incidentDate | date: 'mediumDate' }}</td>
+            <td class="num">
+              @if (claim.estimatedAmount != null) {
+                {{ claim.estimatedAmount | currency: claim.currency ?? 'USD' }}
+              } @else {
+                -
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

@@ -1,0 +1,46 @@
+<section class="detail">
+  @if (loading()) {
+    <p>Loading claim...</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (claim(); as c) {
+    <h1>Claim {{ c.claimNumber }}</h1>
+
+    <dl>
+      <dt>Claimant</dt>
+      <dd>{{ c.claimantName }}</dd>
+      <dt>Claimant Email</dt>
+      <dd>{{ c.claimantEmail ?? '-' }}</dd>
+      <dt>Type</dt>
+      <dd>{{ c.type }}</dd>
+      <dt>Status</dt>
+      <dd>{{ c.status }}</dd>
+      <dt>Priority</dt>
+      <dd>{{ c.priority }}</dd>
+      <dt>Policy Number</dt>
+      <dd>{{ c.policyNumber ?? '-' }}</dd>
+      <dt>Market</dt>
+      <dd>{{ c.market ?? '-' }}</dd>
+      <dt>Incident Date</dt>
+      <dd>{{ c.incidentDate | date: 'mediumDate' }}</dd>
+      <dt>Estimated Amount</dt>
+      <dd>
+        @if (c.estimatedAmount != null) {
+          {{ c.estimatedAmount | currency: c.currency ?? 'USD' }}
+        } @else {
+          -
+        }
+      </dd>
+      <dt>Assigned Adjuster</dt>
+      <dd>{{ c.assignedAdjusterId }}</dd>
+      <dt>Repairer</dt>
+      <dd>{{ c.repairerId ?? '-' }}</dd>
+      <dt>Created</dt>
+      <dd>{{ c.createdAt | date: 'medium' }}</dd>
+      <dt>Last Updated</dt>
+      <dd>{{ c.updatedAt | date: 'medium' }}</dd>
+      <dt>Description</dt>
+      <dd class="wide">{{ c.description ?? '-' }}</dd>
+    </dl>
+  }
+</section>
