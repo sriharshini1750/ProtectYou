@@ -31,6 +31,32 @@ public class ClaimService : IClaimService
         return await _claimRepository.GetClaimsByAdjusterId(adjusterId, claimQuery, cancellationToken);
     }
 
+    // Outstanding liability: every claim not revoked. Approved claims still count because
+    // approval is not payment; there is no Paid status yet.
+    public async Task<CaseloadSummary> GetCaseloadSummary(string adjusterId, CancellationToken cancellationToken = default)
+    {
+        var rows = await _claimRepository.GetSummaryRows(adjusterId, cancellationToken);
+        var open = rows.Where(r => r.Status != ClaimStatus.Revoked).ToList();
+
+        return new CaseloadSummary
+        {
+            TotalClaims = rows.Count,
+            OpenClaims = open.Count,
+            HighPriorityOpen = open.Count(r => r.Priority == ClaimPriority.High),
+            OpenWithoutEstimate = open.Count(r => r.EstimatedAmount is null),
+            // Totals stay per currency: adding rupees to pounds would be meaningless.
+            Exposure = open
+                .Where(r => r.EstimatedAmount is not null)
+                .GroupBy(r => r.Currency ?? string.Empty)
+                .Select(g => new CurrencyExposure { Currency = g.Key, Amount = g.Sum(r => r.EstimatedAmount!.Value), Claims = g.Count() })
+                .OrderByDescending(e => e.Amount)
+                .ToList(),
+            ByStatus = Enum.GetValues<ClaimStatus>()
+                .Select(status => new StatusCount { Status = status, Count = rows.Count(r => r.Status == status) })
+                .ToList(),
+        };
+    }
+
     public async Task<Claim?> GetClaimById(string claimId, CancellationToken cancellationToken = default){
         return await _claimRepository.GetClaimById(claimId, cancellationToken);
     }

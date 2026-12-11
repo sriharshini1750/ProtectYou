@@ -2,6 +2,46 @@
   <h1>My Claims</h1>
   <p class="subtitle">Adjuster {{ auth.adjusterId() }}</p>
 
+  @if (summary(); as s) {
+    <section class="summary" aria-label="Caseload summary">
+      <div class="stat">
+        <span class="label">Open claims</span>
+        <span class="value">{{ s.openClaims }}</span>
+        <span class="sub">of {{ s.totalClaims }} assigned</span>
+      </div>
+      <div class="stat exposure">
+        <span class="label">Outstanding exposure</span>
+        @for (e of s.exposure; track e.currency) {
+          <span class="value">{{ e.amount | currency: e.currency : 'symbol' : '1.0-0' }}</span>
+        } @empty {
+          <span class="value">-</span>
+        }
+        <span class="sub">
+          estimated, across open claims
+          @if (s.openWithoutEstimate > 0) {
+            &middot; {{ s.openWithoutEstimate }} without an estimate
+          }
+        </span>
+      </div>
+      <div class="stat">
+        <span class="label">High priority open</span>
+        <span class="value high">{{ s.highPriorityOpen }}</span>
+        <span class="sub">need attention first</span>
+      </div>
+      <div class="stat statuses">
+        <span class="label">By status</span>
+        <ul>
+          @for (st of s.byStatus; track st.status) {
+            <li>
+              <span class="status-dot" [class]="'status-dot ' + st.status.toLowerCase()"></span>
+              {{ humanize(st.status) }} <strong>{{ st.count }}</strong>
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+  }
+
   <div class="toolbar">
     <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
       <mat-label>Search by claim number or claimant</mat-label>

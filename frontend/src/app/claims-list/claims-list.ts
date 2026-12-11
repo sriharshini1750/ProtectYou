@@ -21,6 +21,7 @@ import {
   CLAIM_PRIORITIES,
   CLAIM_STATUSES,
   CLAIM_TYPES,
+  CaseloadSummary,
   Claim,
   ClaimPriority,
   ClaimQuery,
@@ -73,6 +74,8 @@ export class ClaimsList {
   protected readonly filtersOpen = signal(false);
   protected readonly dateSort = signal<'asc' | 'desc' | null>(null);
 
+  protected readonly summary = signal<CaseloadSummary | null>(null);
+
   private readonly page = signal(1);
   protected readonly totalCount = signal(0);
   protected readonly hasMore = computed(() => this.claims().length < this.totalCount());
@@ -101,6 +104,12 @@ export class ClaimsList {
   private readonly sentinel = viewChild<ElementRef<HTMLElement>>('sentinel');
 
   constructor() {
+    this.claimService.getCaseloadSummary(this.auth.adjusterId()).subscribe({
+      next: (summary) => this.summary.set(summary),
+      // The list still works without the summary, so a failure here only hides the strip.
+      error: () => this.summary.set(null),
+    });
+
     // A filter, search or sort change restarts the list at page 1; reaching the bottom asks for the next page.
     // switchMap cancels an in-flight request, so a stale page never lands on top of a new search.
     const firstPage$ = toObservable(this.filterQuery).pipe(

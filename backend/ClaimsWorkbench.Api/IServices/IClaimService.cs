@@ -10,4 +10,5 @@ public interface IClaimService
     public Task<Claim?> GetClaimById(string claimId, CancellationToken cancellationToken = default);
     public Task<Claim?> UpdateClaimAsync(string claimId, ClaimsInput claim, CancellationToken cancellationToken = default);
     public Task<List<ClaimEvent>?> GetClaimEvents(string claimId, CancellationToken cancellationToken = default);
+    public Task<CaseloadSummary> GetCaseloadSummary(string adjusterId, CancellationToken cancellationToken = default);
 }

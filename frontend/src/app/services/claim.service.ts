@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import {
+  CaseloadSummary,
   Claim,
   ClaimEvent,
   ClaimFile,
@@ -36,6 +37,12 @@ export class ClaimService {
 
   updateClaim(claimId: string, update: ClaimUpdate): Observable<Claim> {
     return this.http.patch<Claim>(`/api/claims/${encodeURIComponent(claimId)}`, update);
+  }
+
+  getCaseloadSummary(adjusterId: string): Observable<CaseloadSummary> {
+    return this.http.get<CaseloadSummary>(
+      `/api/claims/adjuster/${encodeURIComponent(adjusterId)}/summary`,
+    );
   }
 
   getEvents(claimId: string): Observable<ClaimEvent[]> {

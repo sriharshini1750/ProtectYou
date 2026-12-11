@@ -21,6 +21,10 @@ public class ClaimsController : ControllerBase
         [FromQuery] ClaimQuery claimQuery, CancellationToken cancellationToken)
         => Ok(await _claimService.GetClaimsByAdjusterId(adjusterId, claimQuery, cancellationToken));
 
+    [HttpGet("adjuster/{adjusterId}/summary")]
+    public async Task<ActionResult<CaseloadSummary>> GetCaseloadSummary(string adjusterId, CancellationToken cancellationToken)
+        => Ok(await _claimService.GetCaseloadSummary(adjusterId, cancellationToken));
+
     [HttpGet("{claimId}")]
     public async Task<ActionResult<Claim>> GetClaimById(string claimId, CancellationToken cancellationToken)
     {

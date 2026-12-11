@@ -113,3 +113,12 @@ export interface ClaimFile {
   uploadedAt: string;
   contentUrl: string;
 }
+
+export interface CaseloadSummary {
+  totalClaims: number;
+  openClaims: number;
+  highPriorityOpen: number;
+  openWithoutEstimate: number;
+  exposure: { currency: string; amount: number; claims: number }[];
+  byStatus: { status: ClaimStatus; count: number }[];
+}

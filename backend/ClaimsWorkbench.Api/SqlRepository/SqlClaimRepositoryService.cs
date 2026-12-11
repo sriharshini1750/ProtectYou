@@ -58,6 +58,18 @@ public class SqlClaimRepositoryService(ClaimsDbContext db) : IClaimRepositorySer
         };
     }
 
+    public async Task<List<(ClaimStatus Status, ClaimPriority Priority, string? Currency, decimal? EstimatedAmount)>>
+        GetSummaryRows(string adjusterId, CancellationToken cancellationToken = default)
+    {
+        // SQLite cannot SUM decimals in the database, so the small projection is totalled in the service.
+        var rows = await db.Claims
+            .AsNoTracking()
+            .Where(c => c.AssignedAdjusterId == adjusterId)
+            .Select(c => new { c.Status, c.Priority, c.Currency, c.EstimatedAmount })
+            .ToListAsync(cancellationToken);
+        return rows.Select(r => (r.Status, r.Priority, r.Currency, r.EstimatedAmount)).ToList();
+    }
+
     public Task<Claim?> GetClaimById(string claimId, CancellationToken cancellationToken = default)
         => db.Claims.FirstOrDefaultAsync(c => c.Id == claimId, cancellationToken);
 
