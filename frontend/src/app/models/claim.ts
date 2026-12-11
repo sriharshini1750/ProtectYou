@@ -68,3 +68,25 @@ export interface Repairer {
   email?: string | null;
   phone?: string | null;
 }
+
+export type ClaimEventType =
+  | 'ClaimCreated'
+  | 'StatusChanged'
+  | 'PriorityChanged'
+  | 'RepairerAssigned'
+  | 'EstimateChanged'
+  | 'ClaimantUpdated'
+  | 'FileUploaded'
+  | 'MessageSent'
+  | 'MessageReceived';
+
+export interface ClaimEvent {
+  id: string;
+  claimId: string;
+  type: ClaimEventType;
+  description: string;
+  fromValue?: string | null;
+  toValue?: string | null;
+  actorId: string;
+  occurredAt: string;
+}

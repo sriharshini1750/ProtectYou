@@ -23,7 +23,9 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<ClaimsDbContext>().Database.EnsureCreated();
+    var db = scope.ServiceProvider.GetRequiredService<ClaimsDbContext>();
+    db.Database.EnsureCreated();
+    ClaimsDbSeeder.Seed(db);
 }
 
 // Configure the HTTP request pipeline.

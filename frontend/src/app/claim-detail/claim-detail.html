@@ -1,26 +1,5 @@
 <div class="page">
-  @if (loading()) {
-    <p class="message">Loading claim...</p>
-  } @else if (error()) {
-    <p class="message error">{{ error() }}</p>
-  } @else if (claim(); as c) {
-    <header class="page-header">
-      <div>
-        <h1>{{ c.claimNumber }}</h1>
-        <p class="sub">{{ c.claimantName }} &middot; {{ c.policyNumber ?? 'No policy' }}</p>
-      </div>
-      <div class="chips">
-        <div class="badge" [class]="'badge status-' + c.status.toLowerCase()">
-          <span class="badge-title">Status</span>
-          <span class="badge-value">{{ humanize(c.status) }}</span>
-        </div>
-        <div class="badge" [class]="'badge priority-' + c.priority.toLowerCase()">
-          <span class="badge-title">Priority</span>
-          <span class="badge-value">{{ c.priority }}</span>
-        </div>
-      </div>
-    </header>
-
+  @if (claim(); as c) {
     <div class="grid">
       <form
         class="card"

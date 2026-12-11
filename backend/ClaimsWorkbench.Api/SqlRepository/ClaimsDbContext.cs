@@ -1,5 +1,6 @@
 using ClaimsWorkbench.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ClaimsWorkbench.Api.SqlRepository;
 
@@ -9,6 +10,7 @@ public class ClaimsDbContext(DbContextOptions<ClaimsDbContext> options) : DbCont
     public DbSet<ClaimFile> Files => Set<ClaimFile>();
     public DbSet<Repairer> Repairers => Set<Repairer>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<ClaimEvent> Events => Set<ClaimEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +35,15 @@ public class ClaimsDbContext(DbContextOptions<ClaimsDbContext> options) : DbCont
             e.HasOne<User>().WithMany().HasForeignKey(f => f.UploadedBy);
         });
 
+        modelBuilder.Entity<ClaimEvent>(e =>
+        {
+            e.ToTable("claim_events");
+            e.HasKey(ev => ev.Id);
+            e.HasIndex(ev => new { ev.ClaimId, ev.OccurredAt });
+            e.Property(ev => ev.Type).HasConversion<string>();
+            e.HasOne<Claim>().WithMany().HasForeignKey(ev => ev.ClaimId);
+        });
+
         modelBuilder.Entity<Repairer>(e =>
         {
             e.ToTable("repairers");
@@ -46,5 +57,20 @@ public class ClaimsDbContext(DbContextOptions<ClaimsDbContext> options) : DbCont
             e.HasKey(u => u.Id);
             e.HasIndex(u => u.Username).IsUnique();
         });
+
+        // SQLite stores DateTime without a time zone, so values read back as Kind=Unspecified and are
+        // serialized without "Z"; browsers then show them as local time. Timestamps are always written
+        // as UTC, so mark them UTC on read. IncidentDate is a calendar date, not a moment, so it is left as is.
+        var utc = new ValueConverter<DateTime, DateTime>(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        foreach (var entity in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entity.GetProperties())
+            {
+                if (property.ClrType == typeof(DateTime) && property.Name != nameof(Claim.IncidentDate))
+                {
+                    property.SetValueConverter(utc);
+                }
+            }
+        }
     }
 }

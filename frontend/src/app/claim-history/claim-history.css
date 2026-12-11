@@ -1,0 +1,99 @@
+.card {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+}
+
+.card-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.card-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.hint {
+  color: #666;
+  font-size: 0.85rem;
+}
+
+.message {
+  padding: 1.5rem 1rem;
+  margin: 0;
+}
+
+.error {
+  color: #b00020;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 1rem 1rem 1rem 1.5rem;
+}
+
+.entry {
+  position: relative;
+  display: flex;
+  gap: 0.9rem;
+  padding: 0 0 1.1rem;
+}
+
+.entry::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 14px;
+  bottom: 0;
+  width: 2px;
+  background: #e0e0e0;
+}
+
+.entry:last-child::before {
+  display: none;
+}
+
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #1565c0;
+}
+
+.entry.money .dot {
+  background: #2e7d32;
+}
+
+.entry.people .dot {
+  background: #ef6c00;
+}
+
+.entry.file .dot {
+  background: #6a1b9a;
+}
+
+.entry.message .dot {
+  background: #00838f;
+}
+
+.description {
+  margin: 0;
+  font-weight: 500;
+}
+
+.time,
+.actor {
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.actor::before {
+  content: ' \00b7  ';
+}

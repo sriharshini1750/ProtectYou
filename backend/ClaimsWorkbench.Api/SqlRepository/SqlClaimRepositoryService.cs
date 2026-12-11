@@ -61,12 +61,22 @@ public class SqlClaimRepositoryService(ClaimsDbContext db) : IClaimRepositorySer
     public Task<Claim?> GetClaimById(string claimId, CancellationToken cancellationToken = default)
         => db.Claims.FirstOrDefaultAsync(c => c.Id == claimId, cancellationToken);
 
-    public async Task<Claim?> UpdateClaimAsync(Claim claim, CancellationToken cancellationToken = default)
+    public async Task<Claim?> UpdateClaimAsync(Claim claim, IEnumerable<ClaimEvent> events,
+        CancellationToken cancellationToken = default)
     {
         db.Claims.Update(claim);
+        db.Events.AddRange(events);
+        // One SaveChanges runs in one transaction: the claim and its events commit or fail together.
         await db.SaveChangesAsync(cancellationToken);
         return claim;
     }
+
+    public Task<List<ClaimEvent>> GetClaimEvents(string claimId, CancellationToken cancellationToken = default)
+        => db.Events
+            .AsNoTracking()
+            .Where(ev => ev.ClaimId == claimId)
+            .OrderByDescending(ev => ev.OccurredAt)
+            .ToListAsync(cancellationToken);
 
     private static IQueryable<Claim> ApplySorting(IQueryable<Claim> query, ClaimQuery claimQuery)
     {

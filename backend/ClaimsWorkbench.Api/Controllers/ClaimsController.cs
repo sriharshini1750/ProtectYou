@@ -28,6 +28,13 @@ public class ClaimsController : ControllerBase
         return claim is null ? NotFound() : Ok(claim);
     }
 
+    [HttpGet("{claimId}/events")]
+    public async Task<ActionResult<List<ClaimEvent>>> GetClaimEvents(string claimId, CancellationToken cancellationToken)
+    {
+        var events = await _claimService.GetClaimEvents(claimId, cancellationToken);
+        return events is null ? NotFound() : Ok(events);
+    }
+
     [HttpPatch("{claimId}")]
     public async Task<ActionResult<Claim>> UpdateClaim(string claimId, [FromBody] ClaimsInput input, CancellationToken cancellationToken)
     {

@@ -1,0 +1,27 @@
+<section class="card">
+  <header class="card-header">
+    <h2>History</h2>
+    <span class="hint">Every change to this claim, newest first</span>
+  </header>
+
+  @if (loading()) {
+    <p class="message">Loading history...</p>
+  } @else if (error()) {
+    <p class="message error">{{ error() }}</p>
+  } @else if (events().length === 0) {
+    <p class="message hint">No history recorded yet.</p>
+  } @else {
+    <ol class="timeline">
+      @for (e of events(); track e.id) {
+        <li class="entry" [class]="'entry ' + kind(e)">
+          <span class="dot" aria-hidden="true"></span>
+          <div>
+            <p class="description">{{ e.description }}</p>
+            <time class="time">{{ e.occurredAt | date: 'MMM d, y, h:mm a' }}</time>
+            <span class="actor">by adjuster {{ e.actorId }}</span>
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</section>

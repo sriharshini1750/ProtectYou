@@ -7,7 +7,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { ActivatedRoute } from '@angular/router';
 import { Subject, catchError, debounceTime, filter, map, merge, of, switchMap, tap } from 'rxjs';
 
 import {
@@ -20,6 +19,7 @@ import {
 } from '../models/claim';
 import { ClaimService } from '../services/claim.service';
 import { RepairerService } from '../services/repairer.service';
+import { ClaimStore } from '../claim-shell/claim-store';
 
 export type EditableCard = 'claimant' | 'claim' | 'financials' | 'assignment';
 export type AutosaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -42,7 +42,7 @@ const DESCRIPTION_AUTOSAVE_MS = 800;
   styleUrl: './claim-detail.css',
 })
 export class ClaimDetail implements OnInit {
-  private readonly route = inject(ActivatedRoute);
+  private readonly store = inject(ClaimStore);
   private readonly claimService = inject(ClaimService);
   private readonly repairerService = inject(RepairerService);
   private readonly snackBar = inject(MatSnackBar);
@@ -53,12 +53,10 @@ export class ClaimDetail implements OnInit {
   protected readonly priorities = CLAIM_PRIORITIES;
   protected readonly humanize = humanize;
 
-  protected readonly claim = signal<Claim | null>(null);
-  protected readonly loading = signal(true);
+  // The shell loads the claim before this page renders; saves write back so the header stays current.
+  protected readonly claim = this.store.claim;
   protected readonly saving = signal(false);
   protected readonly editing = signal<EditableCard | null>(null);
-  protected readonly error = signal<string | null>(null);
-
   // Only repairers who handle this claim's type (Motor or Property) are offered.
   protected readonly repairers = signal<Repairer[]>([]);
   protected readonly repairerName = computed(() => {
@@ -91,23 +89,16 @@ export class ClaimDetail implements OnInit {
   };
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.claimService.getClaimById(id).subscribe({
-      next: (claim) => {
-        this.setClaim(claim);
-        this.lastSavedDescription = claim.description ?? '';
-        this.description.setValue(this.lastSavedDescription, { emitEvent: false });
-        this.loading.set(false);
-        this.startDescriptionAutosave(claim.id);
-        this.repairerService.getRepairers(claim.type).subscribe({
-          next: (repairers) => this.repairers.set(repairers),
-          error: () => this.snackBar.open('Unable to load repairers', 'Close', { duration: 5000 }),
-        });
-      },
-      error: (err) => {
-        this.error.set(err.status === 404 ? 'Claim not found.' : 'Unable to load claim.');
-        this.loading.set(false);
-      },
+    const claim = this.store.claim();
+    if (!claim) return;
+
+    this.setClaim(claim);
+    this.lastSavedDescription = claim.description ?? '';
+    this.description.setValue(this.lastSavedDescription, { emitEvent: false });
+    this.startDescriptionAutosave(claim.id);
+    this.repairerService.getRepairers(claim.type).subscribe({
+      next: (repairers) => this.repairers.set(repairers),
+      error: () => this.snackBar.open('Unable to load repairers', 'Close', { duration: 5000 }),
     });
   }
 
@@ -196,7 +187,7 @@ export class ClaimDetail implements OnInit {
         }
         this.lastSavedDescription = result.text;
         // Update the read-only parts of the page without touching any card that is being edited.
-        this.claim.set(result.updated);
+        this.store.set(result.updated);
         this.descriptionState.set('saved');
       });
   }
@@ -207,7 +198,7 @@ export class ClaimDetail implements OnInit {
   }
 
   private setClaim(claim: Claim): void {
-    this.claim.set(claim);
+    this.store.set(claim);
     this.form.reset({
       status: claim.status,
       priority: claim.priority,

@@ -43,7 +43,12 @@ public class ClaimService : IClaimService
             return null;
         }
 
-        await ValidateUpdate(existing, claim, cancellationToken);
+        var newRepairer = string.IsNullOrWhiteSpace(claim.RepairerId)
+            ? null
+            : await _repairerRepository.GetRepairerById(claim.RepairerId, cancellationToken);
+        ValidateUpdate(existing, claim, newRepairer);
+
+        var events = DescribeChanges(existing, claim, newRepairer);
 
         if (claim.Status.HasValue) existing.Status = claim.Status.Value;
         if (claim.Priority.HasValue) existing.Priority = claim.Priority.Value;
@@ -51,13 +56,71 @@ public class ClaimService : IClaimService
         if (claim.ClaimantEmail is not null) existing.ClaimantEmail = claim.ClaimantEmail;
         if (claim.Description is not null) existing.Description = claim.Description;
         if (claim.EstimatedAmount.HasValue) existing.EstimatedAmount = claim.EstimatedAmount;
-        if (!string.IsNullOrWhiteSpace(claim.RepairerId)) existing.RepairerId = claim.RepairerId;
+        if (newRepairer is not null) existing.RepairerId = newRepairer.Id;
         existing.UpdatedAt = DateTime.UtcNow;
 
-        return await _claimRepository.UpdateClaimAsync(existing, cancellationToken);
+        return await _claimRepository.UpdateClaimAsync(existing, events, cancellationToken);
     }
 
-    private async Task ValidateUpdate(Claim existing, ClaimsInput claim, CancellationToken cancellationToken)
+    public async Task<List<ClaimEvent>?> GetClaimEvents(string claimId, CancellationToken cancellationToken = default)
+    {
+        var claim = await _claimRepository.GetClaimById(claimId, cancellationToken);
+        if (claim is null)
+        {
+            return null;
+        }
+
+        return await _claimRepository.GetClaimEvents(claimId, cancellationToken);
+    }
+
+    // Compares the stored claim with the request before it is applied. Description edits are left out:
+    // they autosave as the adjuster types and would flood the history.
+    private static List<ClaimEvent> DescribeChanges(Claim existing, ClaimsInput claim, Repairer? newRepairer)
+    {
+        var actor = existing.AssignedAdjusterId;
+        var events = new List<ClaimEvent>();
+
+        if (claim.Status.HasValue && claim.Status.Value != existing.Status)
+        {
+            var from = ClaimEventFactory.Humanize(existing.Status);
+            var to = ClaimEventFactory.Humanize(claim.Status.Value);
+            events.Add(ClaimEventFactory.Create(existing.Id, ClaimEventType.StatusChanged,
+                $"Status changed from {from} to {to}", actor, existing.Status.ToString(), claim.Status.Value.ToString()));
+        }
+
+        if (claim.Priority.HasValue && claim.Priority.Value != existing.Priority)
+        {
+            events.Add(ClaimEventFactory.Create(existing.Id, ClaimEventType.PriorityChanged,
+                $"Priority changed from {existing.Priority} to {claim.Priority.Value}", actor,
+                existing.Priority.ToString(), claim.Priority.Value.ToString()));
+        }
+
+        if (newRepairer is not null && newRepairer.Id != existing.RepairerId)
+        {
+            events.Add(ClaimEventFactory.Create(existing.Id, ClaimEventType.RepairerAssigned,
+                $"Repairer set to {newRepairer.Name}", actor, existing.RepairerId, newRepairer.Id));
+        }
+
+        if (claim.EstimatedAmount.HasValue && claim.EstimatedAmount != existing.EstimatedAmount)
+        {
+            var from = ClaimEventFactory.Money(existing.EstimatedAmount, existing.Currency);
+            var to = ClaimEventFactory.Money(claim.EstimatedAmount, existing.Currency);
+            events.Add(ClaimEventFactory.Create(existing.Id, ClaimEventType.EstimateChanged,
+                $"Estimate changed from {from} to {to}", actor, from, to));
+        }
+
+        var nameChanged = claim.ClaimantName is not null && claim.ClaimantName.Trim() != existing.ClaimantName;
+        var emailChanged = claim.ClaimantEmail is not null && claim.ClaimantEmail != (existing.ClaimantEmail ?? string.Empty);
+        if (nameChanged || emailChanged)
+        {
+            events.Add(ClaimEventFactory.Create(existing.Id, ClaimEventType.ClaimantUpdated,
+                "Claimant details updated", actor));
+        }
+
+        return events;
+    }
+
+    private static void ValidateUpdate(Claim existing, ClaimsInput claim, Repairer? newRepairer)
     {
         if (claim.ClaimantName is not null && string.IsNullOrWhiteSpace(claim.ClaimantName))
         {
@@ -71,16 +134,15 @@ public class ClaimService : IClaimService
 
         if (!string.IsNullOrWhiteSpace(claim.RepairerId))
         {
-            var repairer = await _repairerRepository.GetRepairerById(claim.RepairerId, cancellationToken);
-            if (repairer is null)
+            if (newRepairer is null)
             {
                 throw new ClaimValidationException($"Repairer '{claim.RepairerId}' does not exist.");
             }
 
-            if (repairer.Type != existing.Type)
+            if (newRepairer.Type != existing.Type)
             {
                 throw new ClaimValidationException(
-                    $"{repairer.Name} handles {repairer.Type} claims, but this is a {existing.Type} claim.");
+                    $"{newRepairer.Name} handles {newRepairer.Type} claims, but this is a {existing.Type} claim.");
             }
         }
 
