@@ -1,46 +1,341 @@
-<section class="detail">
+<div class="page">
   @if (loading()) {
-    <p>Loading claim...</p>
+    <p class="message">Loading claim...</p>
   } @else if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="message error">{{ error() }}</p>
   } @else if (claim(); as c) {
-    <h1>Claim {{ c.claimNumber }}</h1>
+    <header class="page-header">
+      <div>
+        <h1>{{ c.claimNumber }}</h1>
+        <p class="sub">{{ c.claimantName }} &middot; {{ c.policyNumber ?? 'No policy' }}</p>
+      </div>
+      <div class="chips">
+        <div class="badge" [class]="'badge status-' + c.status.toLowerCase()">
+          <span class="badge-title">Status</span>
+          <span class="badge-value">{{ humanize(c.status) }}</span>
+        </div>
+        <div class="badge" [class]="'badge priority-' + c.priority.toLowerCase()">
+          <span class="badge-title">Priority</span>
+          <span class="badge-value">{{ c.priority }}</span>
+        </div>
+      </div>
+    </header>
 
-    <dl>
-      <dt>Claimant</dt>
-      <dd>{{ c.claimantName }}</dd>
-      <dt>Claimant Email</dt>
-      <dd>{{ c.claimantEmail ?? '-' }}</dd>
-      <dt>Type</dt>
-      <dd>{{ c.type }}</dd>
-      <dt>Status</dt>
-      <dd>{{ c.status }}</dd>
-      <dt>Priority</dt>
-      <dd>{{ c.priority }}</dd>
-      <dt>Policy Number</dt>
-      <dd>{{ c.policyNumber ?? '-' }}</dd>
-      <dt>Market</dt>
-      <dd>{{ c.market ?? '-' }}</dd>
-      <dt>Incident Date</dt>
-      <dd>{{ c.incidentDate | date: 'mediumDate' }}</dd>
-      <dt>Estimated Amount</dt>
-      <dd>
-        @if (c.estimatedAmount != null) {
-          {{ c.estimatedAmount | currency: c.currency ?? 'USD' }}
-        } @else {
-          -
+    <div class="grid">
+      <form
+        class="card"
+        [class.is-editing]="editing() === 'claimant'"
+        [formGroup]="form"
+        (ngSubmit)="save('claimant')"
+        (keydown.escape)="cancelEdit()"
+      >
+        <header class="card-header">
+          <h2>Claimant info</h2>
+          @if (editing() !== 'claimant') {
+            <button
+              mat-button
+              type="button"
+              class="edit-button"
+              [attr.aria-label]="'Edit claimant info'"
+              [disabled]="saving()"
+              (click)="startEdit('claimant')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                />
+              </svg>
+              Edit
+            </button>
+          }
+        </header>
+        <dl>
+          <dt>Name</dt>
+          <dd>
+            @if (editing() === 'claimant') {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inline-field">
+                <input matInput formControlName="claimantName" aria-label="Claimant name" />
+                @if (form.controls.claimantName.hasError('required')) {
+                  <mat-error>Name is required</mat-error>
+                }
+              </mat-form-field>
+            } @else {
+              {{ c.claimantName }}
+            }
+          </dd>
+          <dt>Email</dt>
+          <dd>
+            @if (editing() === 'claimant') {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inline-field">
+                <input matInput type="email" formControlName="claimantEmail" aria-label="Claimant email" />
+                @if (form.controls.claimantEmail.hasError('email')) {
+                  <mat-error>Enter a valid email</mat-error>
+                }
+              </mat-form-field>
+            } @else {
+              {{ c.claimantEmail || '-' }}
+            }
+          </dd>
+        </dl>
+        @if (editing() === 'claimant') {
+          <div class="actions">
+            <button mat-button type="button" (click)="cancelEdit()" [disabled]="saving()">
+              Cancel
+            </button>
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="isCardInvalid('claimant') || isCardPristine('claimant') || saving()"
+            >
+              {{ saving() ? 'Saving...' : 'Save' }}
+            </button>
+          </div>
         }
-      </dd>
-      <dt>Assigned Adjuster</dt>
-      <dd>{{ c.assignedAdjusterId }}</dd>
-      <dt>Repairer</dt>
-      <dd>{{ c.repairerId ?? '-' }}</dd>
-      <dt>Created</dt>
-      <dd>{{ c.createdAt | date: 'medium' }}</dd>
-      <dt>Last Updated</dt>
-      <dd>{{ c.updatedAt | date: 'medium' }}</dd>
-      <dt>Description</dt>
-      <dd class="wide">{{ c.description ?? '-' }}</dd>
-    </dl>
+      </form>
+      <form
+        class="card"
+        [class.is-editing]="editing() === 'claim'"
+        [formGroup]="form"
+        (ngSubmit)="save('claim')"
+        (keydown.escape)="cancelEdit()"
+      >
+        <header class="card-header">
+          <h2>Claim information</h2>
+          @if (editing() !== 'claim') {
+            <button
+              mat-button
+              type="button"
+              class="edit-button"
+              [attr.aria-label]="'Edit claim information'"
+              [disabled]="saving()"
+              (click)="startEdit('claim')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                />
+              </svg>
+              Edit
+            </button>
+          }
+        </header>
+        <dl>
+          <dt>Type</dt>
+          <dd>{{ c.type }}</dd>
+          <dt>Status</dt>
+          <dd>
+            @if (editing() === 'claim') {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inline-field">
+                <mat-select formControlName="status" aria-label="Status">
+                  @for (s of statuses; track s) {
+                    <mat-option [value]="s">{{ humanize(s) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            } @else {
+              {{ humanize(c.status) }}
+            }
+          </dd>
+          <dt>Priority</dt>
+          <dd>
+            @if (editing() === 'claim') {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inline-field">
+                <mat-select formControlName="priority" aria-label="Priority">
+                  @for (p of priorities; track p) {
+                    <mat-option [value]="p">{{ p }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            } @else {
+              {{ c.priority }}
+            }
+          </dd>
+          <dt>Policy number</dt>
+          <dd>{{ c.policyNumber ?? '-' }}</dd>
+          <dt>Market</dt>
+          <dd>{{ c.market ?? '-' }}</dd>
+        </dl>
+        @if (editing() === 'claim') {
+          <div class="actions">
+            <button mat-button type="button" (click)="cancelEdit()" [disabled]="saving()">
+              Cancel
+            </button>
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="isCardInvalid('claim') || isCardPristine('claim') || saving()"
+            >
+              {{ saving() ? 'Saving...' : 'Save' }}
+            </button>
+          </div>
+        }
+      </form>
+      <form
+        class="card"
+        [class.is-editing]="editing() === 'financials'"
+        [formGroup]="form"
+        (ngSubmit)="save('financials')"
+        (keydown.escape)="cancelEdit()"
+      >
+        <header class="card-header">
+          <h2>Financials</h2>
+          @if (editing() !== 'financials') {
+            <button
+              mat-button
+              type="button"
+              class="edit-button"
+              [attr.aria-label]="'Edit financials'"
+              [disabled]="saving()"
+              (click)="startEdit('financials')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                />
+              </svg>
+              Edit
+            </button>
+          }
+        </header>
+        <dl>
+          <dt>Estimated amount</dt>
+          <dd>
+            @if (editing() === 'financials') {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inline-field">
+                <input
+                  matInput
+                  type="number"
+                  min="0"
+                  formControlName="estimatedAmount"
+                  aria-label="Estimated amount"
+                />
+                @if (form.controls.estimatedAmount.hasError('min')) {
+                  <mat-error>Must be 0 or more</mat-error>
+                }
+              </mat-form-field>
+            } @else if (c.estimatedAmount != null) {
+              {{ c.estimatedAmount | currency: c.currency ?? 'USD' }}
+            } @else {
+              -
+            }
+          </dd>
+          <dt>Currency</dt>
+          <dd>{{ c.currency ?? '-' }}</dd>
+        </dl>
+        @if (editing() === 'financials') {
+          <div class="actions">
+            <button mat-button type="button" (click)="cancelEdit()" [disabled]="saving()">
+              Cancel
+            </button>
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="isCardInvalid('financials') || isCardPristine('financials') || saving()"
+            >
+              {{ saving() ? 'Saving...' : 'Save' }}
+            </button>
+          </div>
+        }
+      </form>
+      <form
+        class="card"
+        [class.is-editing]="editing() === 'assignment'"
+        [formGroup]="form"
+        (ngSubmit)="save('assignment')"
+        (keydown.escape)="cancelEdit()"
+      >
+        <header class="card-header">
+          <h2>Assignment</h2>
+          @if (editing() !== 'assignment') {
+            <button
+              mat-button
+              type="button"
+              class="edit-button"
+              [attr.aria-label]="'Edit assignment'"
+              [disabled]="saving()"
+              (click)="startEdit('assignment')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                />
+              </svg>
+              Edit
+            </button>
+          }
+        </header>
+        <dl>
+          <dt>Adjuster</dt>
+          <dd>{{ c.assignedAdjusterId }}</dd>
+          <dt>Repairer</dt>
+          <dd>
+            @if (editing() === 'assignment') {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inline-field">
+                <input matInput formControlName="repairerId" aria-label="Repairer ID" />
+              </mat-form-field>
+            } @else {
+              {{ c.repairerId ?? '-' }}
+            }
+          </dd>
+        </dl>
+        @if (editing() === 'assignment') {
+          <div class="actions">
+            <button mat-button type="button" (click)="cancelEdit()" [disabled]="saving()">
+              Cancel
+            </button>
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="isCardInvalid('assignment') || isCardPristine('assignment') || saving()"
+            >
+              {{ saving() ? 'Saving...' : 'Save' }}
+            </button>
+          </div>
+        }
+      </form>
+      <section class="card">
+        <header class="card-header">
+          <h2>Claim dates</h2>
+        </header>
+        <dl>
+          <dt>Incident date</dt>
+          <dd>{{ c.incidentDate | date: 'mediumDate' }}</dd>
+          <dt>Created</dt>
+          <dd>{{ c.createdAt | date: 'medium' }}</dd>
+          <dt>Last updated</dt>
+          <dd>{{ c.updatedAt | date: 'medium' }}</dd>
+        </dl>
+      </section>
+      <section class="card">
+        <header class="card-header">
+          <h2>Description</h2>
+          <span class="autosave" [class]="'autosave ' + descriptionState()" aria-live="polite">
+            @switch (descriptionState()) {
+              @case ('saving') {
+                Saving...
+              }
+              @case ('saved') {
+                Saved
+              }
+              @case ('error') {
+                Couldn't save
+              }
+            }
+          </span>
+        </header>
+        <div class="description">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-field">
+            <textarea
+              matInput
+              rows="4"
+              placeholder="Add notes about this claim"
+              aria-label="Description"
+              [formControl]="description"
+              (blur)="flushDescription()"
+            ></textarea>
+          </mat-form-field>
+        </div>
+      </section>
+    </div>
   }
-</section>
+</div>

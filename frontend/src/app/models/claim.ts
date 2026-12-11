@@ -6,6 +6,16 @@ export const CLAIM_STATUSES: ClaimStatus[] = ['New', 'AssignedToRepairer', 'Appr
 export const CLAIM_PRIORITIES: ClaimPriority[] = ['Low', 'Medium', 'High'];
 export const CLAIM_TYPES: ClaimType[] = ['Motor', 'Property'];
 
+export interface ClaimUpdate {
+  status?: ClaimStatus;
+  priority?: ClaimPriority;
+  claimantName?: string;
+  claimantEmail?: string;
+  description?: string;
+  estimatedAmount?: number;
+  repairerId?: string;
+}
+
 export const humanize = (value: string): string => value.replace(/([a-z])([A-Z])/g, '$1 $2');
 
 export interface Claim {

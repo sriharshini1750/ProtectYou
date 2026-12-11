@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { Claim, ClaimQuery, PagedResult } from '../models/claim';
+import { Claim, ClaimQuery, ClaimUpdate, PagedResult } from '../models/claim';
 
 @Injectable({ providedIn: 'root' })
 export class ClaimService {
@@ -23,5 +23,9 @@ export class ClaimService {
 
   getClaimById(claimId: string): Observable<Claim> {
     return this.http.get<Claim>(`/api/claims/${encodeURIComponent(claimId)}`);
+  }
+
+  updateClaim(claimId: string, update: ClaimUpdate): Observable<Claim> {
+    return this.http.patch<Claim>(`/api/claims/${encodeURIComponent(claimId)}`, update);
   }
 }
