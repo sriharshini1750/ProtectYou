@@ -1,3 +1,4 @@
+using ClaimsWorkbench.Api.FileStorage;
 using ClaimsWorkbench.Api.IRepositoryService;
 using ClaimsWorkbench.Api.IServices;
 using ClaimsWorkbench.Api.Services;
@@ -18,6 +19,9 @@ builder.Services.AddScoped<IClaimRepositoryService, SqlClaimRepositoryService>()
 builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IRepairerRepositoryService, SqlRepairerRepositoryService>();
 builder.Services.AddScoped<IRepairerService, RepairerService>();
+builder.Services.AddScoped<IClaimFileRepositoryService, SqlClaimFileRepositoryService>();
+builder.Services.AddScoped<IClaimFileService, ClaimFileService>();
+builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
 
 var app = builder.Build();
 

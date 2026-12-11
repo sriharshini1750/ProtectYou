@@ -1,0 +1,58 @@
+<section class="card">
+  <header class="card-header">
+    <div>
+      <h2>Files</h2>
+      <p class="hint">Photos and documents for this claim. JPEG, PNG, WebP, GIF or PDF, up to 10 MB each.</p>
+    </div>
+    <input
+      #picker
+      type="file"
+      class="visually-hidden"
+      multiple
+      [accept]="accept"
+      (change)="onFilesChosen(picker)"
+    />
+    <button mat-flat-button type="button" [disabled]="uploading()" (click)="picker.click()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z" />
+      </svg>
+      @if (uploading(); as u) {
+        Uploading {{ u.done + 1 }} of {{ u.total }}...
+      } @else {
+        Upload files
+      }
+    </button>
+  </header>
+
+  @if (loading()) {
+    <p class="message">Loading files...</p>
+  } @else if (error()) {
+    <p class="message error">{{ error() }}</p>
+  } @else if (files().length === 0) {
+    <div class="empty">
+      <p>No files yet.</p>
+      <p class="hint">Upload photos of the damage, estimates or invoices.</p>
+    </div>
+  } @else {
+    <ul class="gallery">
+      @for (file of files(); track file.id) {
+        <li class="tile">
+          <a class="preview" [href]="file.contentUrl" target="_blank" rel="noopener" [attr.aria-label]="'Open ' + file.name">
+            @if (isImage(file)) {
+              <img [src]="file.contentUrl" [alt]="file.name" loading="lazy" />
+            } @else {
+              <svg class="doc-icon" width="48" height="48" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z" />
+              </svg>
+            }
+          </a>
+          <div class="meta">
+            <span class="name" [title]="file.name">{{ file.name }}</span>
+            <span class="details">{{ size(file.sizeBytes) }} &middot; {{ file.uploadedAt | date: 'mediumDate' }}</span>
+            <a class="download" [href]="file.contentUrl + '?download=true'">Download</a>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -7,3 +7,6 @@ obj/
 claims.db
 *.db-shm
 *.db-wal
+uploads/
+claims.backup-*.db
+*.docx

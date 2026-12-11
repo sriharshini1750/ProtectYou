@@ -27,6 +27,7 @@ export class ClaimShell implements OnInit {
   // Material Symbols-style outline paths, inlined so no icon font is needed.
   protected readonly navItems: NavItem[] = [
     { path: 'summary', label: 'Summary', icon: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z' },
+    { path: 'files', label: 'Files', icon: 'M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z' },
     { path: 'history', label: 'History', icon: 'M13 3a9 9 0 0 0-9 9H1l3.9 3.9L8.8 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8H12z' },
   ];
 

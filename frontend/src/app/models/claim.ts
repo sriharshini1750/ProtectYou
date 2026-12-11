@@ -90,3 +90,14 @@ export interface ClaimEvent {
   actorId: string;
   occurredAt: string;
 }
+
+export interface ClaimFile {
+  id: string;
+  claimId: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedBy: string;
+  uploadedAt: string;
+  contentUrl: string;
+}
