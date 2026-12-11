@@ -11,6 +11,7 @@ public class ClaimsDbContext(DbContextOptions<ClaimsDbContext> options) : DbCont
     public DbSet<Repairer> Repairers => Set<Repairer>();
     public DbSet<User> Users => Set<User>();
     public DbSet<ClaimEvent> Events => Set<ClaimEvent>();
+    public DbSet<ClaimMessage> Messages => Set<ClaimMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -42,6 +43,16 @@ public class ClaimsDbContext(DbContextOptions<ClaimsDbContext> options) : DbCont
             e.HasIndex(ev => new { ev.ClaimId, ev.OccurredAt });
             e.Property(ev => ev.Type).HasConversion<string>();
             e.HasOne<Claim>().WithMany().HasForeignKey(ev => ev.ClaimId);
+        });
+
+        modelBuilder.Entity<ClaimMessage>(e =>
+        {
+            e.ToTable("claim_messages");
+            e.HasKey(m => m.Id);
+            e.HasIndex(m => new { m.ClaimId, m.SentAt });
+            e.Property(m => m.Direction).HasConversion<string>();
+            e.HasOne<Claim>().WithMany().HasForeignKey(m => m.ClaimId);
+            e.HasOne<Repairer>().WithMany().HasForeignKey(m => m.RepairerId);
         });
 
         modelBuilder.Entity<Repairer>(e =>

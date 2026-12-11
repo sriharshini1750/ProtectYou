@@ -6,8 +6,10 @@ import {
   Claim,
   ClaimEvent,
   ClaimFile,
+  ClaimMessage,
   ClaimQuery,
   ClaimUpdate,
+  MessageDirection,
   PagedResult,
 } from '../models/claim';
 
@@ -48,5 +50,16 @@ export class ClaimService {
     const form = new FormData();
     form.append('file', file, file.name);
     return this.http.post<ClaimFile>(`/api/claims/${encodeURIComponent(claimId)}/files`, form);
+  }
+
+  getMessages(claimId: string): Observable<ClaimMessage[]> {
+    return this.http.get<ClaimMessage[]>(`/api/claims/${encodeURIComponent(claimId)}/messages`);
+  }
+
+  addMessage(claimId: string, body: string, direction: MessageDirection): Observable<ClaimMessage> {
+    return this.http.post<ClaimMessage>(`/api/claims/${encodeURIComponent(claimId)}/messages`, {
+      body,
+      direction,
+    });
   }
 }

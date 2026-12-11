@@ -91,6 +91,18 @@ export interface ClaimEvent {
   occurredAt: string;
 }
 
+export type MessageDirection = 'ToRepairer' | 'FromRepairer';
+
+export interface ClaimMessage {
+  id: string;
+  claimId: string;
+  repairerId: string;
+  direction: MessageDirection;
+  body: string;
+  sentBy: string;
+  sentAt: string;
+}
+
 export interface ClaimFile {
   id: string;
   claimId: string;

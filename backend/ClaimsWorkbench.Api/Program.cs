@@ -22,6 +22,8 @@ builder.Services.AddScoped<IRepairerService, RepairerService>();
 builder.Services.AddScoped<IClaimFileRepositoryService, SqlClaimFileRepositoryService>();
 builder.Services.AddScoped<IClaimFileService, ClaimFileService>();
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
+builder.Services.AddScoped<IClaimMessageRepositoryService, SqlClaimMessageRepositoryService>();
+builder.Services.AddScoped<IClaimMessageService, ClaimMessageService>();
 
 var app = builder.Build();
 
