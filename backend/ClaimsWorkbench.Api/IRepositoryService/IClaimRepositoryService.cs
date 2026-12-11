@@ -1,9 +1,12 @@
 using ClaimsWorkbench.Api.Data;
+using ClaimsWorkbench.Api.InputData;
+using ClaimsWorkbench.Api.OutputData;
+
 namespace ClaimsWorkbench.Api.IRepositoryService;
 
 public interface IClaimRepositoryService
 {
-    public Task<List<Claim>> GetClaimsByAdjusterId(string adjusterId,CancellationToken cancellationToken = default);
+    public Task<PagedResult<Claim>> GetClaimsByAdjusterId(string adjusterId, ClaimQuery claimQuery, CancellationToken cancellationToken = default);
     public Task<Claim?> GetClaimById(string claimId, CancellationToken cancellationToken = default);
     public Task<Claim?> UpdateClaimAsync(Claim claim, CancellationToken cancellationToken = default);
 }

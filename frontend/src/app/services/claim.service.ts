@@ -1,15 +1,24 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { Claim } from '../models/claim';
+import { Claim, ClaimQuery, PagedResult } from '../models/claim';
 
 @Injectable({ providedIn: 'root' })
 export class ClaimService {
   private readonly http = inject(HttpClient);
 
-  getClaimsByAdjusterId(adjusterId: string): Observable<Claim[]> {
-    return this.http.get<Claim[]>(`/api/claims/adjuster/${encodeURIComponent(adjusterId)}`);
+  getClaimsByAdjusterId(adjusterId: string, query: ClaimQuery = {}): Observable<PagedResult<Claim>> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== '') {
+        params = params.set(key, String(value));
+      }
+    }
+    return this.http.get<PagedResult<Claim>>(
+      `/api/claims/adjuster/${encodeURIComponent(adjusterId)}`,
+      { params },
+    );
   }
 
   getClaimById(claimId: string): Observable<Claim> {

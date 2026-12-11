@@ -1,6 +1,7 @@
 using ClaimsWorkbench.Api.Data;
 using ClaimsWorkbench.Api.InputData;
 using ClaimsWorkbench.Api.IServices;
+using ClaimsWorkbench.Api.OutputData;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClaimsWorkbench.Api.Controllers;
@@ -15,8 +16,9 @@ public class ClaimsController : ControllerBase
         this._claimService = claimService;
     }
     [HttpGet("adjuster/{adjusterId}")]
-    public async Task<ActionResult<List<Claim>>> GetClaimsByAdjusterId(string adjusterId, CancellationToken cancellationToken)
-        => Ok(await _claimService.GetClaimsByAdjusterId(adjusterId, cancellationToken));
+    public async Task<ActionResult<PagedResult<Claim>>> GetClaimsByAdjusterId(string adjusterId,
+        [FromQuery] ClaimQuery claimQuery, CancellationToken cancellationToken)
+        => Ok(await _claimService.GetClaimsByAdjusterId(adjusterId, claimQuery, cancellationToken));
 
     [HttpGet("{claimId}")]
     public async Task<ActionResult<Claim>> GetClaimById(string claimId, CancellationToken cancellationToken)

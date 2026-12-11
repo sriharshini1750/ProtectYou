@@ -2,6 +2,12 @@ export type ClaimType = 'Motor' | 'Property';
 export type ClaimStatus = 'New' | 'AssignedToRepairer' | 'Approved' | 'Revoked';
 export type ClaimPriority = 'Low' | 'Medium' | 'High';
 
+export const CLAIM_STATUSES: ClaimStatus[] = ['New', 'AssignedToRepairer', 'Approved', 'Revoked'];
+export const CLAIM_PRIORITIES: ClaimPriority[] = ['Low', 'Medium', 'High'];
+export const CLAIM_TYPES: ClaimType[] = ['Motor', 'Property'];
+
+export const humanize = (value: string): string => value.replace(/([a-z])([A-Z])/g, '$1 $2');
+
 export interface Claim {
   id: string;
   claimNumber: string;
@@ -20,4 +26,26 @@ export interface Claim {
   repairerId?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export type ClaimSortBy = 'UpdatedAt' | 'CreatedAt' | 'IncidentDate' | 'ClaimNumber' | 'Priority';
+
+export interface ClaimQuery {
+  search?: string;
+  status?: ClaimStatus;
+  priority?: ClaimPriority;
+  type?: ClaimType;
+  market?: string;
+  sortBy?: ClaimSortBy;
+  descending?: boolean;
+  page?: number;
+  pageSize?: number;
 }

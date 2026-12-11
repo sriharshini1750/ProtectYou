@@ -2,6 +2,7 @@ using ClaimsWorkbench.Api.Data;
 using ClaimsWorkbench.Api.InputData;
 using ClaimsWorkbench.Api.IRepositoryService;
 using ClaimsWorkbench.Api.IServices;
+using ClaimsWorkbench.Api.OutputData;
 
 namespace ClaimsWorkbench.Api.Services;
 
@@ -11,8 +12,12 @@ public class ClaimService : IClaimService
     public ClaimService(IClaimRepositoryService claimRepository){
         this._claimRepository = claimRepository;
     }
-    public async Task<List<Claim>> GetClaimsByAdjusterId(string adjusterId, CancellationToken cancellationToken = default)
-        =>  await _claimRepository.GetClaimsByAdjusterId(adjusterId, cancellationToken);
+
+    public async Task<PagedResult<Claim>> GetClaimsByAdjusterId(string adjusterId, ClaimQuery claimQuery,
+        CancellationToken cancellationToken = default)
+    {
+        return await _claimRepository.GetClaimsByAdjusterId(adjusterId, claimQuery, cancellationToken);
+    }
 
     public async Task<Claim?> GetClaimById(string claimId, CancellationToken cancellationToken = default){
         return await _claimRepository.GetClaimById(claimId, cancellationToken);

@@ -2,14 +2,81 @@
   <h1>My Claims</h1>
   <p class="subtitle">Adjuster {{ auth.adjusterId() }}</p>
 
-  @if (loading()) {
-    <p>Loading claims...</p>
-  } @else if (error()) {
+  <div class="toolbar">
+    <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+      <mat-label>Search by claim number or claimant</mat-label>
+      <input
+        matInput
+        type="search"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </mat-form-field>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="filter-button"
+      aria-label="Filters"
+      [attr.aria-expanded]="filtersOpen()"
+      (click)="filtersOpen.set(!filtersOpen())"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z" />
+      </svg>
+      Filters
+      @if (filtersActive()) {
+        <span class="dot"></span>
+      }
+    </button>
+  </div>
+
+  @if (filtersOpen()) {
+    <div class="filters">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Type</mat-label>
+        <mat-select [value]="typeFilter()" (selectionChange)="typeFilter.set($event.value)">
+          <mat-option value="">All</mat-option>
+          @for (t of types; track t) {
+            <mat-option [value]="t">{{ t }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Status</mat-label>
+        <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+          <mat-option value="">All</mat-option>
+          @for (s of statuses; track s) {
+            <mat-option [value]="s">{{ humanize(s) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Priority</mat-label>
+        <mat-select [value]="priorityFilter()" (selectionChange)="priorityFilter.set($event.value)">
+          <mat-option value="">All</mat-option>
+          @for (p of priorities; track p) {
+            <mat-option [value]="p">{{ p }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <button mat-button type="button" (click)="clearFilters()" [disabled]="!filtersActive()">
+        Clear filters
+      </button>
+    </div>
+  }
+
+  @if (error()) {
     <p class="error">{{ error() }}</p>
-  } @else if (claims().length === 0) {
-    <p>No claims assigned.</p>
+  } @else if (!loaded()) {
+    <p>Loading claims...</p>
+  } @else if (totalCount() === 0) {
+    <p>{{ searchOrFiltersActive() ? 'No claims match your search or filters.' : 'No claims assigned.' }}</p>
   } @else {
-    <table>
+    <table [class.stale]="reloading()">
       <thead>
         <tr>
           <th>Claim #</th>
@@ -18,7 +85,26 @@
           <th>Status</th>
           <th>Priority</th>
           <th>Policy #</th>
-          <th>Incident Date</th>
+          <th
+            class="sortable"
+            [attr.aria-sort]="
+              dateSort() === 'asc' ? 'ascending' : dateSort() === 'desc' ? 'descending' : 'none'
+            "
+          >
+            <button type="button" class="sort-button" (click)="toggleDateSort()">
+              Incident Date
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 4l-5 6h10z"
+                  [attr.fill]="dateSort() === 'asc' ? '#1565c0' : '#b0b0b0'"
+                />
+                <path
+                  d="M12 20l5-6H7z"
+                  [attr.fill]="dateSort() === 'desc' ? '#1565c0' : '#b0b0b0'"
+                />
+              </svg>
+            </button>
+          </th>
           <th class="num">Estimated Amount</th>
         </tr>
       </thead>
@@ -47,5 +133,17 @@
         }
       </tbody>
     </table>
+
+    <div #sentinel class="list-footer" aria-live="polite">
+      @if (loading() && !reloading()) {
+        Loading more claims...
+      } @else if (hasMore()) {
+        <button mat-stroked-button type="button" (click)="requestNextPage()">
+          Load more ({{ claims().length }} of {{ totalCount() }})
+        </button>
+      } @else {
+        All {{ totalCount() }} {{ totalCount() === 1 ? 'claim' : 'claims' }} shown
+      }
+    </div>
   }
 </section>
