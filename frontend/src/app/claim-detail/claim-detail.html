@@ -271,10 +271,20 @@
           <dd>
             @if (editing() === 'assignment') {
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inline-field">
-                <input matInput formControlName="repairerId" aria-label="Repairer ID" />
+                <mat-select
+                  formControlName="repairerId"
+                  aria-label="Repairer"
+                  placeholder="Select a repairer"
+                >
+                  @for (r of repairers(); track r.id) {
+                    <mat-option [value]="r.id">{{ r.name }}</mat-option>
+                  } @empty {
+                    <mat-option disabled>No {{ c.type }} repairers available</mat-option>
+                  }
+                </mat-select>
               </mat-form-field>
             } @else {
-              {{ c.repairerId ?? '-' }}
+              {{ repairerName() ?? '-' }}
             }
           </dd>
         </dl>

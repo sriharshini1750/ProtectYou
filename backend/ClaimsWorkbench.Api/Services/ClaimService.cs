@@ -19,8 +19,10 @@ public class ClaimService : IClaimService
     };
 
     private readonly IClaimRepositoryService _claimRepository;
-    public ClaimService(IClaimRepositoryService claimRepository){
+    private readonly IRepairerRepositoryService _repairerRepository;
+    public ClaimService(IClaimRepositoryService claimRepository, IRepairerRepositoryService repairerRepository){
         this._claimRepository = claimRepository;
+        this._repairerRepository = repairerRepository;
     }
 
     public async Task<PagedResult<Claim>> GetClaimsByAdjusterId(string adjusterId, ClaimQuery claimQuery,
@@ -41,7 +43,7 @@ public class ClaimService : IClaimService
             return null;
         }
 
-        ValidateUpdate(existing, claim);
+        await ValidateUpdate(existing, claim, cancellationToken);
 
         if (claim.Status.HasValue) existing.Status = claim.Status.Value;
         if (claim.Priority.HasValue) existing.Priority = claim.Priority.Value;
@@ -55,7 +57,7 @@ public class ClaimService : IClaimService
         return await _claimRepository.UpdateClaimAsync(existing, cancellationToken);
     }
 
-    private static void ValidateUpdate(Claim existing, ClaimsInput claim)
+    private async Task ValidateUpdate(Claim existing, ClaimsInput claim, CancellationToken cancellationToken)
     {
         if (claim.ClaimantName is not null && string.IsNullOrWhiteSpace(claim.ClaimantName))
         {
@@ -65,6 +67,21 @@ public class ClaimService : IClaimService
         if (claim.EstimatedAmount < 0)
         {
             throw new ClaimValidationException("Estimated amount cannot be negative.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(claim.RepairerId))
+        {
+            var repairer = await _repairerRepository.GetRepairerById(claim.RepairerId, cancellationToken);
+            if (repairer is null)
+            {
+                throw new ClaimValidationException($"Repairer '{claim.RepairerId}' does not exist.");
+            }
+
+            if (repairer.Type != existing.Type)
+            {
+                throw new ClaimValidationException(
+                    $"{repairer.Name} handles {repairer.Type} claims, but this is a {existing.Type} claim.");
+            }
         }
 
         var newStatus = claim.Status ?? existing.Status;

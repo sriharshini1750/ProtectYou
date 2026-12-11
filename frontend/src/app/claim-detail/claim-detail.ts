@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,8 +10,16 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, catchError, debounceTime, filter, map, merge, of, switchMap, tap } from 'rxjs';
 
-import { CLAIM_PRIORITIES, CLAIM_STATUSES, Claim, ClaimUpdate, humanize } from '../models/claim';
+import {
+  CLAIM_PRIORITIES,
+  CLAIM_STATUSES,
+  Claim,
+  ClaimUpdate,
+  Repairer,
+  humanize,
+} from '../models/claim';
 import { ClaimService } from '../services/claim.service';
+import { RepairerService } from '../services/repairer.service';
 
 export type EditableCard = 'claimant' | 'claim' | 'financials' | 'assignment';
 export type AutosaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -36,6 +44,7 @@ const DESCRIPTION_AUTOSAVE_MS = 800;
 export class ClaimDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly claimService = inject(ClaimService);
+  private readonly repairerService = inject(RepairerService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly destroyRef = inject(DestroyRef);
@@ -49,6 +58,14 @@ export class ClaimDetail implements OnInit {
   protected readonly saving = signal(false);
   protected readonly editing = signal<EditableCard | null>(null);
   protected readonly error = signal<string | null>(null);
+
+  // Only repairers who handle this claim's type (Motor or Property) are offered.
+  protected readonly repairers = signal<Repairer[]>([]);
+  protected readonly repairerName = computed(() => {
+    const id = this.claim()?.repairerId;
+    if (!id) return null;
+    return this.repairers().find((r) => r.id === id)?.name ?? id;
+  });
 
   protected readonly form = this.fb.group({
     status: this.fb.control<Claim['status']>('New'),
@@ -82,6 +99,10 @@ export class ClaimDetail implements OnInit {
         this.description.setValue(this.lastSavedDescription, { emitEvent: false });
         this.loading.set(false);
         this.startDescriptionAutosave(claim.id);
+        this.repairerService.getRepairers(claim.type).subscribe({
+          next: (repairers) => this.repairers.set(repairers),
+          error: () => this.snackBar.open('Unable to load repairers', 'Close', { duration: 5000 }),
+        });
       },
       error: (err) => {
         this.error.set(err.status === 404 ? 'Claim not found.' : 'Unable to load claim.');

@@ -59,3 +59,12 @@ export interface ClaimQuery {
   page?: number;
   pageSize?: number;
 }
+
+export interface Repairer {
+  id: string;
+  name: string;
+  type: ClaimType;
+  market?: string | null;
+  email?: string | null;
+  phone?: string | null;
+}

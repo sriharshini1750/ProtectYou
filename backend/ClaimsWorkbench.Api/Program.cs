@@ -16,6 +16,8 @@ builder.Services.AddDbContext<ClaimsDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("ClaimsDb")));
 builder.Services.AddScoped<IClaimRepositoryService, SqlClaimRepositoryService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
+builder.Services.AddScoped<IRepairerRepositoryService, SqlRepairerRepositoryService>();
+builder.Services.AddScoped<IRepairerService, RepairerService>();
 
 var app = builder.Build();
 
