@@ -1,4 +1,5 @@
 using ClaimsWorkbench.Api.Data;
+using ClaimsWorkbench.Api.Exceptions;
 using ClaimsWorkbench.Api.InputData;
 using ClaimsWorkbench.Api.IServices;
 using ClaimsWorkbench.Api.OutputData;
@@ -27,10 +28,17 @@ public class ClaimsController : ControllerBase
         return claim is null ? NotFound() : Ok(claim);
     }
 
-    [HttpPut("{claimId}")]
+    [HttpPatch("{claimId}")]
     public async Task<ActionResult<Claim>> UpdateClaim(string claimId, [FromBody] ClaimsInput input, CancellationToken cancellationToken)
     {
-        var claim = await _claimService.UpdateClaimAsync(claimId, input, cancellationToken);
-        return claim is null ? NotFound() : Ok(claim);
+        try
+        {
+            var claim = await _claimService.UpdateClaimAsync(claimId, input, cancellationToken);
+            return claim is null ? NotFound() : Ok(claim);
+        }
+        catch (ClaimValidationException ex)
+        {
+            return Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
     }
 } 

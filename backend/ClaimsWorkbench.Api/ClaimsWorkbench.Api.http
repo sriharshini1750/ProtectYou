@@ -1,6 +1,32 @@
-@ClaimsWorkbench.Api_HostAddress = http://localhost:5033
+@host = http://localhost:5033
+@adjusterId = 1750
+@claimId = REPLACE_WITH_A_CLAIM_ID
 
-GET {{ClaimsWorkbench.Api_HostAddress}}/weatherforecast/
+### Caseload: first page, newest updates first
+GET {{host}}/api/claims/adjuster/{{adjusterId}}
 Accept: application/json
 
-###
+### Caseload: filtered, sorted and paged
+GET {{host}}/api/claims/adjuster/{{adjusterId}}?search=clm-100&status=New&type=Motor&market=IN&sortBy=Priority&descending=true&page=1&pageSize=5
+Accept: application/json
+
+### Claim details
+GET {{host}}/api/claims/{{claimId}}
+Accept: application/json
+
+### Update editable fields (PATCH: only the fields sent are changed)
+PATCH {{host}}/api/claims/{{claimId}}
+Content-Type: application/json
+
+{
+  "priority": "High",
+  "description": "Customer called with an update."
+}
+
+### Invalid status change (returns 400)
+PATCH {{host}}/api/claims/{{claimId}}
+Content-Type: application/json
+
+{
+  "status": "Approved"
+}
